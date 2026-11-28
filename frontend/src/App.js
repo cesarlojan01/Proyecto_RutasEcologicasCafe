@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Header from './components/Header';
 import MapSelector from './components/MapSelector';
 import RouteResults from './components/RouteResults';
 import FincaForm from './components/FincaForm';
 import PlantaForm from './components/PlantaForm';
 import { listarFincas, listarPlantas, evaluarRutas, evaluarRutasPorIds } from './api/api';
-import { obtenerRutaPorCriterio } from './utils/criterios';
+import { indexarRutasPorCriterio } from './utils/criterios';
 
 const TABS = {
   EVALUAR: 'evaluar',
@@ -23,12 +23,15 @@ export default function App() {
   const [plantas, setPlantas] = useState([]);
   const [fincaSeleccionada, setFincaSeleccionada] = useState('');
   const [plantaSeleccionada, setPlantaSeleccionada] = useState('');
+  const [productoSeleccionado, setProductoSeleccionado] = useState('cafe');
 
   const [resultado, setResultado] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
   const [rutaSeleccionadaId, setRutaSeleccionadaId] = useState(null);
   const [criterioActivo, setCriterioActivo] = useState('ecologico');
+
+  const rutasPorCriterio = useMemo(() => indexarRutasPorCriterio(resultado), [resultado]);
 
   useEffect(() => {
     cargarListas();
@@ -58,13 +61,10 @@ export default function App() {
   };
 
   const handleSeleccionarCriterio = (criterioKey) => {
-    if (!resultado) return;
-    if (criterioKey === 'ecologico') {
-      setRutaSeleccionadaId(resultado.rutaRecomendada.id);
-    } else {
-      const ganadora = obtenerRutaPorCriterio(resultado.rutasEvaluadas, criterioKey);
-      if (ganadora) setRutaSeleccionadaId(ganadora.id);
-    }
+    const ganadora = rutasPorCriterio.get(criterioKey);
+    if (!ganadora) return;
+
+    setRutaSeleccionadaId(ganadora.id);
     setCriterioActivo(criterioKey);
   };
 
@@ -77,7 +77,7 @@ export default function App() {
     setCargando(true);
     setResultado(null);
     try {
-      const data = await evaluarRutas(origen, destino);
+      const data = await evaluarRutas(origen, destino, null, null, productoSeleccionado);
       setResultado(data);
       setRutaSeleccionadaId(data?.rutaRecomendada?.id ?? null);
       setCriterioActivo('ecologico');
@@ -97,7 +97,11 @@ export default function App() {
     setCargando(true);
     setResultado(null);
     try {
-      const data = await evaluarRutasPorIds(fincaSeleccionada, plantaSeleccionada);
+      const data = await evaluarRutasPorIds(
+        fincaSeleccionada,
+        plantaSeleccionada,
+        productoSeleccionado
+      );
       setResultado(data);
       setRutaSeleccionadaId(data?.rutaRecomendada?.id ?? null);
       setCriterioActivo('ecologico');
@@ -135,6 +139,19 @@ export default function App() {
 
       {tabActiva === TABS.EVALUAR && (
         <>
+        <div className="card">
+          <h2>Producto que se transportará</h2>
+
+          <select
+            value={productoSeleccionado}
+            onChange={(e) => setProductoSeleccionado(e.target.value)}
+          >
+            <option value="cafe">Pulpa de café</option>
+            <option value="banano">Banano</option>
+            <option value="pitahaya">Pitahaya</option>
+          </select>
+        </div>
+        
           <div className="card">
             <h2>Opción 1: Seleccionar en el mapa</h2>
             <MapSelector

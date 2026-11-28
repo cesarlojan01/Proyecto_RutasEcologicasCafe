@@ -1,4 +1,8 @@
-#  Ruta Ecológica para Transporte de Pulpa de Café
+# Ruta Ecológica para Transporte de Productos Agrícolas
+
+## Productos disponibles
+
+La aplicación permite evaluar el transporte de tres productos: pulpa de café, banano y pitahaya. Cada uno utiliza un perfil propio de vida útil, sensibilidad ambiental, tolerancia física y pesos de deterioro. Los perfiles se encuentran en `backend/src/data/productos/`. El perfil de pitahaya se incorporó como configuración inicial de modelado, por lo que sus umbrales deben validarse y ajustarse con datos poscosecha de la variedad y las condiciones reales de transporte.
 
 ## Problemática
 

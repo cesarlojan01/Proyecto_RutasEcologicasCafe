@@ -4,6 +4,14 @@ const { obtenerClimaPromedioRuta } = require('./weatherService');
 const { evaluarEstadoCarretera } = require('./roadConditionService');
 const { calcularEmisionesCO2 } = require('../utils/co2Calculator');
 const { calcularRiesgoDeterioro } = require('../utils/deteriorationRisk');
+const { calcularRiesgoDeterioroBanano } = require('../utils/bananaDeteriorationRisk');
+const { ordenarConMetricas, registrarMetricas } = require('../utils/ordenamiento');
+
+/**
+ * Criterios para ordenar las rutas evaluadas: menor puntaje ecológico y, si hay
+ * empate, menor riesgo de deterioro y luego menor distancia.
+ */
+const CRITERIOS_RECOMENDACION = 'puntajeEcologico:asc,riesgoDeterioro:asc,distanciaKm:asc';
 
 /**
  * Pesos usados para combinar los factores normalizados en el "puntaje ecológico".
@@ -24,12 +32,12 @@ const PESOS = {
  * indicadores (clima, altitud, CO2, riesgo de deterioro, estado de la vía)
  * y determina cuál es la más ecológica.
  */
-async function evaluarRutas(origen, destino) {
+async function evaluarRutas(origen, destino, producto = 'cafe') {
   const rutas = await obtenerRutasAlternativas(origen, destino);
 
   const rutasEvaluadas = await Promise.all(
-    rutas.map((ruta) => evaluarRutaIndividual(ruta))
-  );
+    rutas.map((ruta) => evaluarRutaIndividual(ruta, producto))
+);
 
   // Normalización min-max de cada indicador para poder combinarlos en un solo puntaje
   const normalizados = normalizarIndicadores(rutasEvaluadas);
@@ -47,17 +55,19 @@ async function evaluarRutas(origen, destino) {
     return { ...ruta, puntajeEcologico: Number((puntajeEcologico * 100).toFixed(2)) };
   });
 
-  // Ordenar de menor a mayor puntaje (menor puntaje = más ecológico/recomendable)
-  rutasConPuntaje.sort((a, b) => a.puntajeEcologico - b.puntajeEcologico);
+  // Ordenar con MergeSort multicriterio (implementación propia, ver utils/ordenamiento.js).
+  // Menor puntaje = más ecológico/recomendable.
+  const { datos: rutasOrdenadas, metricas } = ordenarConMetricas('merge', rutasConPuntaje, CRITERIOS_RECOMENDACION);
+  registrarMetricas('evaluacion de rutas', metricas);
 
   return {
-    rutasEvaluadas: rutasConPuntaje,
-    rutaRecomendada: rutasConPuntaje[0],
+    rutasEvaluadas: rutasOrdenadas,
+    rutaRecomendada: rutasOrdenadas[0],
   };
 }
 
 /** Evalúa una sola ruta: clima, altitud, estado de vía, CO2 y riesgo de deterioro */
-async function evaluarRutaIndividual(ruta) {
+async function evaluarRutaIndividual(ruta, producto) {
   const [clima, altitudes] = await Promise.all([
     obtenerClimaPromedioRuta(ruta.puntosMuestra),
     obtenerAltitudes(ruta.puntosMuestra),
@@ -74,7 +84,17 @@ async function evaluarRutaIndividual(ruta) {
     factorRiesgoCarretera,
   });
 
-  const riesgoDeterioro = calcularRiesgoDeterioro({
+  let riesgoDeterioro;
+
+  if (producto === 'banano') {
+    riesgoDeterioro = calcularRiesgoDeterioroBanano({
+      duracionMin: ruta.duracionMin,
+      temperatura: clima.temperatura,
+      humedad: clima.humedad,
+      factorRiesgoCarretera,
+    });
+} else {
+  riesgoDeterioro = calcularRiesgoDeterioro({
     duracionMin: ruta.duracionMin,
     temperatura: clima.temperatura,
     humedad: clima.humedad,
@@ -82,6 +102,7 @@ async function evaluarRutaIndividual(ruta) {
     factorRiesgoCarretera,
     variacionAltitud,
   });
+}
 
   return {
     id: ruta.id,
