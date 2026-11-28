@@ -1,3 +1,21 @@
+/**
+ * Benchmark: MergeSort + slice(0, K) vs MinHeap.topK
+ *
+ * Uso:  node benchmark/benchmarkHeap.js   (desde backend/)
+ *
+ * Compara el tiempo de obtener las K rutas con mejor puntaje de un dataset
+ * de n registros, mediante:
+ *   - MergeSort completo + slice(0, K)   → O(n log n) + O(K)
+ *   - MinHeap.topK con montículo acotado  → O(n log K)  (≈ O(n) para K << n)
+ *
+ * Salidas:
+ *   - Tabla comparativa en consola
+ *   - benchmark/resultados/benchmark-heap.json
+ *   - benchmark/resultados/grafico-heap-tiempo.svg
+ *   - benchmark/resultados/grafico-heap-aceleracion.svg
+ *
+ * Los datos se generan con semilla fija (42), reproducible entre máquinas.
+ */
 const fs = require('fs');
 const path = require('path');
 const { performance } = require('perf_hooks');
@@ -5,6 +23,9 @@ const { performance } = require('perf_hooks');
 const { mergeSort, crearComparador } = require('../src/utils/ordenamiento');
 const { MinHeap } = require('../src/utils/heap');
 
+// ---------------------------------------------------------------------------
+// Configuración
+// ---------------------------------------------------------------------------
 const VOLUMENES = [1000, 50000, 500000];
 const VALORES_K = [1, 3, 10];
 const REPETICIONES = 7;
@@ -14,6 +35,9 @@ const CRITERIOS = 'puntajeEcologico:asc,riesgoDeterioro:asc,distanciaKm:asc';
 
 const DIR_RESULTADOS = path.join(__dirname, 'resultados');
 
+// ---------------------------------------------------------------------------
+// PRNG determinista (mulberry32) — mismo de los otros benchmarks del proyecto
+// ---------------------------------------------------------------------------
 function prng(seed) {
   let a = seed >>> 0;
   return () => {

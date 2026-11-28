@@ -305,13 +305,19 @@ async function calcularRutaDijkstra(origen, destino, opciones = {}) {
  * y la devuelve como rutaRecomendada. Devuelve el mismo formato de respuesta, más
  * el campo "dijkstra" con las métricas del algoritmo.
  */
-async function evaluarRutasConDijkstra(origen, destino, producto = 'cafe', opciones = {}) {
+async function evaluarRutasConDijkstra(origen, destino, perfilProducto, opciones = {}) {
+  if (!perfilProducto) {
+    throw new Error('evaluarRutasConDijkstra: se requiere perfilProducto (ver productoService.cargarPerfil)');
+  }
+
   const { rutas, dijkstra: infoDijkstra } = await calcularRutaDijkstra(origen, destino, opciones);
-  const evaluacion = await evaluarListaDeRutas(rutas, producto);
+  const evaluacion = await evaluarListaDeRutas(rutas, perfilProducto);
   const rutaDijkstra = evaluacion.rutasEvaluadas.find((r) => r.esDijkstra);
 
   return {
-    rutasEvaluadas: evaluacion.rutasEvaluadas,
+    // Se propaga la evaluación completa (rutasEvaluadas, top3 y el snapshot del
+    // producto) para devolver exactamente el mismo formato que /api/rutas/evaluar.
+    ...evaluacion,
     // Si Dijkstra no pudo ejecutarse, se mantiene la recomendación por puntaje ecológico.
     rutaRecomendada: rutaDijkstra || evaluacion.rutaRecomendada,
     dijkstra: infoDijkstra,

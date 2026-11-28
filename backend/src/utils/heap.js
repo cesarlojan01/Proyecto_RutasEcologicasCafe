@@ -1,3 +1,19 @@
+/**
+ * Min-Heap binario (montículo mínimo).
+ *
+ * Estructura de datos en forma de árbol binario completo, almacenada en un
+ * arreglo: el hijo izquierdo de i está en 2i+1, el derecho en 2i+2, el padre
+ * en (i-1)>>1. Propiedad de min-heap: el padre siempre es ≤ que sus hijos,
+ * por lo que el mínimo está siempre en la raíz (índice 0).
+ *
+ * Operaciones:
+ *   insertar        O(log n)
+ *   extraerMinimo   O(log n)
+ *   verMinimo       O(1)
+ *   construirHeap   O(n)   (heapify bottom-up)
+ *   topK            O(n log K)  (útil para "las mejores K rutas")
+ */
+
 class MinHeap {
   constructor(comparar) {
     if (typeof comparar !== 'function') throw new Error('MinHeap requiere una función comparar');

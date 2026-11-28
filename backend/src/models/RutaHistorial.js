@@ -5,9 +5,9 @@ const RutaHistorialSchema = new mongoose.Schema(
     finca: { type: mongoose.Schema.Types.ObjectId, ref: 'Finca' },
     planta: { type: mongoose.Schema.Types.ObjectId, ref: 'Planta' },
     producto: {
-      type: String,
-      enum: ['cafe', 'banano'],
-      default: 'cafe',
+      slug: { type: String, index: true },
+      nombre: { type: String },
+      version: { type: Number },
     },
     origen: {
       lat: Number,
