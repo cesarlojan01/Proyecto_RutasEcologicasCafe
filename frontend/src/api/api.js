@@ -36,8 +36,13 @@ export const eliminarPlanta = (id) => api.delete(`/plantas/${id}`).then((r) => r
  * `opciones.motor` elige qué motor del backend resuelve el trayecto:
  *   'dijkstra' → /api/dijkstra/...  (grafo propio; acepta criterio y cola)
  *   'osrm'     → /api/rutas/...     (alternativas de OSRM puntuadas)
- * Ver utils/motores.js. Los dos devuelven { rutasEvaluadas, rutaRecomendada };
- * solo Dijkstra añade el campo `dijkstra` con las métricas del algoritmo.
+ * Ver utils/motores.js. Los dos devuelven { rutasEvaluadas, rutaRecomendada,
+ * top3, producto }; solo Dijkstra añade el campo `dijkstra` con las métricas
+ * del algoritmo.
+ *
+ * El producto viaja como `productoSlug`: es el nombre que leen los dos
+ * controladores del backend (ver routes/rutas.routes.js). Si se omite, el
+ * backend usa "cafe"; si el slug no existe en data/productos/, responde 400.
  */
 function cuerpoDeEvaluacion(base, { motor = MOTOR_POR_DEFECTO, criterio, cola }) {
   const { aceptaOpciones } = describirMotor(motor);
@@ -46,17 +51,17 @@ function cuerpoDeEvaluacion(base, { motor = MOTOR_POR_DEFECTO, criterio, cola })
   return aceptaOpciones ? { ...base, criterio, cola } : base;
 }
 
-export const evaluarRutas = (origen, destino, producto = 'cafe', opciones = {}) => {
+export const evaluarRutas = (origen, destino, productoSlug = 'cafe', opciones = {}) => {
   const { ruta } = describirMotor(opciones.motor ?? MOTOR_POR_DEFECTO);
   return api
-    .post(`${ruta}/evaluar`, cuerpoDeEvaluacion({ origen, destino, producto }, opciones))
+    .post(`${ruta}/evaluar`, cuerpoDeEvaluacion({ origen, destino, productoSlug }, opciones))
     .then((r) => r.data);
 };
 
-export const evaluarRutasPorIds = (fincaId, plantaId, producto = 'cafe', opciones = {}) => {
+export const evaluarRutasPorIds = (fincaId, plantaId, productoSlug = 'cafe', opciones = {}) => {
   const { ruta } = describirMotor(opciones.motor ?? MOTOR_POR_DEFECTO);
   return api
-    .post(`${ruta}/evaluar-por-ids`, cuerpoDeEvaluacion({ fincaId, plantaId, producto }, opciones))
+    .post(`${ruta}/evaluar-por-ids`, cuerpoDeEvaluacion({ fincaId, plantaId, productoSlug }, opciones))
     .then((r) => r.data);
 };
 
