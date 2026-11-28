@@ -148,6 +148,7 @@ export default function App() {
           >
             <option value="cafe">Pulpa de café</option>
             <option value="banano">Banano</option>
+            <option value="pitahaya">Pitahaya</option>
           </select>
         </div>
         
