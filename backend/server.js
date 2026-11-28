@@ -28,7 +28,7 @@ app.use('/api/dijkstra', dijkstraRoutes);
 
 // Endpoint de salud
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', servicio: 'Ruta Ecológica Café API', fecha: new Date().toISOString() });
+  res.json({ status: 'ok', servicio: 'Ruta Ecológica de Productos Agrícolas API', fecha: new Date().toISOString() });
 });
 
 // Manejo de errores centralizado
@@ -42,5 +42,5 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
-  console.log(`🚚☕ Servidor de Ruta Ecológica Café escuchando en el puerto ${PORT}`);
+  console.log(`🚚🌱 Servidor de Ruta Ecológica de Productos Agrícolas escuchando en el puerto ${PORT}`);
 });
