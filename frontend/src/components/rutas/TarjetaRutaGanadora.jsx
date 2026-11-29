@@ -18,13 +18,17 @@ import {
  *
  * `motivo` explica por qué esta ruta está en pantalla (la eligió el algoritmo,
  * un criterio concreto, o un clic manual del usuario).
+ *
+ * `producto` es el descriptor del catálogo ({ nombre, icono, color }), no un
+ * slug: el rótulo del riesgo nombra el producto real, sea cuál sea, sin que
+ * este componente tenga que conocer la lista.
  */
 export default function TarjetaRutaGanadora({ ruta, esRecomendada, motivo, producto }) {
   if (!ruta) return null;
 
   const via = describirEstadoVia(ruta.estadoCarretera);
   const riesgo = nivelDeRiesgo(ruta.riesgoDeterioro);
-  const etiquetaCarga = producto === 'banano' ? 'banano' : 'pulpa de café';
+  const etiquetaCarga = (producto?.nombre || 'la carga').toLowerCase();
 
   return (
     <section className="relative overflow-hidden rounded-md bg-surface-container-low p-4 shadow-panel">

@@ -1,5 +1,6 @@
 import React from 'react';
 import Pildora from '../ui/Pildora';
+import DesplazamientoHorizontal from '../ui/DesplazamientoHorizontal';
 import { describirEstadoVia, nivelDeRiesgo } from '../../utils/estados';
 import {
   formatearCO2,
@@ -13,6 +14,11 @@ import {
  * Tabla del historial de rutas evaluadas. Cada fila es UNA ruta de UNA
  * evaluación (así las entrega /api/ordenamiento/historial), y al hacer clic se
  * abre su detalle en el panel lateral.
+ *
+ * Son ocho columnas y no caben en el panel, así que va envuelta en
+ * <DesplazamientoHorizontal>, que pone una barra arriba y otra abajo: con
+ * muchas filas, la barra del navegador queda al pie y obliga a bajar hasta el
+ * final del listado solo para mover la tabla de lado.
  */
 const COLUMNAS = [
   { clave: 'fecha', etiqueta: 'Fecha' },
@@ -27,8 +33,10 @@ const COLUMNAS = [
 
 export default function TablaHistorial({ registros, indiceSeleccionado, onSeleccionar }) {
   return (
-    <div className="scroll-suave overflow-x-auto">
-      <table className="w-full border-collapse text-body-sm">
+    <DesplazamientoHorizontal etiqueta="Tabla del historial, desplazable en horizontal">
+      {/* min-w: sin esto la tabla se comprime hasta caber y las columnas
+          quedan ilegibles en vez de desbordar y activar las barras. */}
+      <table className="w-full min-w-[920px] border-collapse text-body-sm">
         <thead>
           <tr className="bg-surface-container-high text-label-sm uppercase tracking-wider text-on-surface-variant">
             {COLUMNAS.map((columna) => (
@@ -87,6 +95,6 @@ export default function TablaHistorial({ registros, indiceSeleccionado, onSelecc
           })}
         </tbody>
       </table>
-    </div>
+    </DesplazamientoHorizontal>
   );
 }

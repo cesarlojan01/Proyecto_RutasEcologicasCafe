@@ -27,6 +27,9 @@ export const VALORES_INICIALES = {
   altitud: '',
   contacto: '',
   propietario: '',
+  // Slug del producto de la finca; '' = sin asignar. Solo lo usan las fincas,
+  // pero vive aqui porque este formulario construye el cuerpo de la peticion.
+  productoSlug: '',
   produccionEstimadaKgDia: '',
   capacidadRecepcionKgDia: '',
 };
@@ -81,6 +84,8 @@ export default function FormularioRegistro({
       await onGuardar({
         nombre: valores.nombre.trim(),
         propietario: valores.propietario?.trim() || undefined,
+        // '' -> undefined: el backend lo guarda como ausente, no como vacio.
+        productoSlug: valores.productoSlug || undefined,
         contacto: valores.contacto?.trim() || undefined,
         ubicacion: { lat, lng, direccion: valores.direccion?.trim() || undefined },
         altitud: numeroOpcional(valores.altitud),

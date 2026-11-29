@@ -3,7 +3,7 @@ import Icono from '../ui/Icono';
 import Pildora from '../ui/Pildora';
 import Boton from '../ui/Boton';
 import { Aviso, Cargando, EstadoVacio } from '../ui/Estados';
-import PanelParametros, { PRODUCTOS } from './PanelParametros';
+import PanelParametros from './PanelParametros';
 import TarjetaRutaGanadora from './TarjetaRutaGanadora';
 import SelectorCriterios from './SelectorCriterios';
 import ListaRutas from './ListaRutas';
@@ -17,7 +17,7 @@ import { formatearCoordenada, formatearMilisegundos } from '../../utils/formato'
  * resultado de la evaluación. Recibe ya resuelto todo el estado (hook
  * useEvaluacionRutas) y solo se encarga de componer las secciones.
  */
-export default function PanelRuta({ evaluacion, fincas, plantas, onMinimizar }) {
+export default function PanelRuta({ evaluacion, fincas, plantas, productos, onMinimizar }) {
   const {
     producto,
     setProducto,
@@ -47,6 +47,8 @@ export default function PanelRuta({ evaluacion, fincas, plantas, onMinimizar }) 
   } = evaluacion;
 
   const hayResultado = Boolean(resultado);
+  /** Nombre e icono del producto elegido, tal como los declara su perfil. */
+  const perfilProducto = productos.describir(producto);
   const esRecomendadaLaActiva = rutaActiva?.id === rutaRecomendada?.id;
 
   /** Texto que explica por qué está en pantalla la ruta activa. */
@@ -105,8 +107,8 @@ export default function PanelRuta({ evaluacion, fincas, plantas, onMinimizar }) 
           )}
         </div>
         <p className="mt-0.5 text-body-sm text-on-surface-variant">
-          Transporte de {PRODUCTOS.find((p) => p.key === producto)?.etiqueta.toLowerCase()} entre la finca y
-          la planta de procesamiento.
+          Transporte de {perfilProducto.nombre.toLowerCase()} entre la finca y la planta de
+          procesamiento.
         </p>
 
         {(origen || destino) && (
@@ -132,6 +134,7 @@ export default function PanelRuta({ evaluacion, fincas, plantas, onMinimizar }) 
             <PanelParametros
               producto={producto}
               onCambiarProducto={setProducto}
+              productos={productos}
               motor={motor}
               onCambiarMotor={setMotor}
               origen={origen}
@@ -173,7 +176,7 @@ export default function PanelRuta({ evaluacion, fincas, plantas, onMinimizar }) 
               ruta={rutaActiva}
               esRecomendada={esRecomendadaLaActiva}
               motivo={motivoSeleccion}
-              producto={producto}
+              producto={perfilProducto}
             />
 
             <SelectorCriterios

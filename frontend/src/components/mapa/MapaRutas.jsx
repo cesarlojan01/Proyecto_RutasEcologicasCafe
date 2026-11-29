@@ -4,7 +4,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { decodificarPolyline } from '../../utils/polyline';
 import { obtenerColorRuta } from '../../utils/routeColors';
-import { ICONO_DESTINO, ICONO_ORIGEN, ICONO_REFERENCIA } from './iconos';
+import {
+  ICONO_DESTINO,
+  ICONO_ORIGEN,
+  ICONO_PLANTA_REFERENCIA,
+  ICONO_REFERENCIA,
+  obtenerIconoFinca,
+} from './iconos';
 import { CAPA_POR_DEFECTO, obtenerCapa } from './capas';
 import ControlesMapa from './ControlesMapa';
 import LeyendaMapa from './LeyendaMapa';
@@ -12,6 +18,50 @@ import Icono from '../ui/Icono';
 
 /** Centro inicial: provincia de Loja (Ecuador), el ámbito de los diseños. */
 const CENTRO_DEFECTO = [-3.9931, -79.2042];
+
+/**
+ * Elige el marcador de un punto del catálogo.
+ *
+ * Una finca con producto asignado usa el color de ese producto; sin producto
+ * (las registradas antes de que existiera el campo) cae al marcador verde
+ * genérico, que es justo la señal de que falta completar la ficha.
+ */
+function iconoDeReferencia(punto) {
+  if (punto.tipo !== 'finca') return ICONO_PLANTA_REFERENCIA;
+  if (!punto.producto?.conocido) return ICONO_REFERENCIA;
+  return obtenerIconoFinca({ color: punto.producto.color, emoji: punto.producto.icono });
+}
+
+/**
+ * Redibuja el mapa cuando su contenedor cambia de tamaño.
+ *
+ * Leaflet solo vigila el resize de la VENTANA, no el de su contenedor. Al
+ * colapsar el menú lateral el mapa se ensancha sin que la ventana cambie, y sin
+ * esto quedarían franjas grises donde no hay teselas cargadas.
+ */
+function AjustarAlContenedor() {
+  const map = useMap();
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+
+    let pendiente = null;
+    const observador = new ResizeObserver(() => {
+      // La transición del menú dura 200 ms y dispara muchos pasos: se agrupan
+      // en un solo invalidateSize por fotograma.
+      if (pendiente) window.cancelAnimationFrame(pendiente);
+      pendiente = window.requestAnimationFrame(() => map.invalidateSize({ animate: false }));
+    });
+
+    observador.observe(map.getContainer());
+    return () => {
+      if (pendiente) window.cancelAnimationFrame(pendiente);
+      observador.disconnect();
+    };
+  }, [map]);
+
+  return null;
+}
 
 /** Captura los clics sobre el lienzo y los reporta como coordenadas. */
 function CapturadorDeClics({ onClic }) {
@@ -58,6 +108,8 @@ function AjustarVista({ limites, onRecentrarRef }) {
  *   tercero reinicia la selección. Esa lógica vive en useEvaluacionRutas.
  * - Dibuja todas las rutas evaluadas: la recomendada en terracota y más gruesa,
  *   las alternativas punteadas en gris; cualquiera es clicable.
+ * - Las fincas registradas se pintan con el color y el emoji de su producto
+ *   (`punto.producto`, que viene del catálogo del backend).
  * - Reemplaza el lienzo SVG estático de los diseños por el mapa real.
  */
 export default function MapaRutas({
@@ -67,6 +119,7 @@ export default function MapaRutas({
   rutaRecomendadaId = null,
   rutaSeleccionadaId = null,
   puntosReferencia = [],
+  productosLeyenda = [],
   onClicMapa,
   onSeleccionarRuta,
   className = '',
@@ -125,6 +178,7 @@ export default function MapaRutas({
         <TileLayer url={capa.url} attribution={capa.atribucion} maxZoom={capa.maxZoom} />
 
         {onClicMapa && <CapturadorDeClics onClic={onClicMapa} />}
+        <AjustarAlContenedor />
         <AjustarVista limites={limites} onRecentrarRef={recentrarRef} />
         <ControlesMapa
           capaActiva={capaActiva}
@@ -132,10 +186,25 @@ export default function MapaRutas({
           onRecentrar={() => recentrarRef.current?.()}
         />
 
-        {/* Fincas y plantas registradas, como referencia de contexto */}
+        {/* Fincas y plantas registradas, como referencia de contexto.
+            Las fincas llevan el color/emoji de su producto; las plantas, que
+            reciben varios productos, mantienen el marcador neutro. */}
         {puntosReferencia.map((punto) => (
-          <Marker key={punto.id} position={[punto.lat, punto.lng]} icon={ICONO_REFERENCIA}>
-            <Tooltip direction="top">{punto.nombre}</Tooltip>
+          <Marker
+            key={punto.id}
+            position={[punto.lat, punto.lng]}
+            icon={iconoDeReferencia(punto)}
+            zIndexOffset={punto.tipo === 'finca' ? 100 : 0}
+          >
+            <Tooltip direction="top">
+              <span className="font-semibold">{punto.nombre}</span>
+              {punto.tipo === 'finca' && punto.producto && (
+                <>
+                  <br />
+                  {punto.producto.icono} {punto.producto.nombre}
+                </>
+              )}
+            </Tooltip>
           </Marker>
         ))}
 
@@ -176,7 +245,7 @@ export default function MapaRutas({
           );
         })}
 
-        <LeyendaMapa />
+        <LeyendaMapa productos={productosLeyenda} />
       </MapContainer>
 
       {/* Ayuda inicial: aparece solo mientras falte marcar origen o destino */}

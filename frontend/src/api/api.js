@@ -18,6 +18,15 @@ export function mensajeDeError(error, porDefecto = 'No se pudo completar la oper
   return error?.response?.data?.mensaje || error?.message || porDefecto;
 }
 
+/**
+ * --- Catalogo de productos ---
+ * Una entrada por archivo de backend/src/data/productos/:
+ *   [{ slug, nombre, icono, descripcion }]
+ * Es la fuente del <select> de producto y de los colores del mapa; el frontend
+ * no mantiene ninguna lista propia.
+ */
+export const listarProductos = () => api.get('/productos').then((r) => r.data);
+
 // --- Fincas ---
 export const listarFincas = () => api.get('/fincas').then((r) => r.data);
 export const crearFinca = (finca) => api.post('/fincas', finca).then((r) => r.data);
