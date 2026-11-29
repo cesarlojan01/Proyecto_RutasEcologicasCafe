@@ -40,4 +40,21 @@ function listarProductos() {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
-module.exports = { cargarPerfil, listarProductos };
+/** Slugs disponibles, para mensajes de error y validadores de esquema. */
+function slugsDisponibles() {
+  return [...catalogo.keys()].sort();
+}
+
+/**
+ * Comprueba si un slug corresponde a un producto del catálogo, sin lanzar.
+ *
+ * Lo usa el validador de models/Finca.js: ahi no sirve cargarPerfil, que lanza
+ * un error con status 400, porque Mongoose espera un booleano para construir
+ * su propio ValidationError.
+ */
+function existeProducto(slug) {
+  if (typeof slug !== 'string') return false;
+  return catalogo.has(slug.trim().toLowerCase());
+}
+
+module.exports = { cargarPerfil, listarProductos, slugsDisponibles, existeProducto };
