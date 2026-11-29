@@ -14,22 +14,39 @@ import PanelMinimizado from '../components/rutas/PanelMinimizado';
  * que crea App.js, y los catálogos de fincas/plantas se usan para poder elegir
  * registros ya guardados y para dibujarlos como referencia en el mapa.
  */
-export default function PlanificarRutaView({ evaluacion, fincas, plantas }) {
+export default function PlanificarRutaView({ evaluacion, fincas, plantas, productos }) {
   const [minimizado, setMinimizado] = useState(false);
 
-  /** Fincas y plantas con coordenadas válidas, como puntos de contexto. */
+  /**
+   * Fincas y plantas con coordenadas válidas, como puntos de contexto.
+   *
+   * A cada finca se le adjunta el descriptor de su producto (nombre, emoji y
+   * color) para que el mapa pueda pintarla con el color que le corresponde.
+   */
   const puntosReferencia = useMemo(() => {
-    const deCatalogo = (lista, prefijo) =>
-      lista
-        .filter((item) => typeof item?.ubicacion?.lat === 'number' && typeof item?.ubicacion?.lng === 'number')
-        .map((item) => ({
-          id: `${prefijo}-${item._id}`,
-          nombre: item.nombre,
-          lat: item.ubicacion.lat,
-          lng: item.ubicacion.lng,
-        }));
-    return [...deCatalogo(fincas, 'finca'), ...deCatalogo(plantas, 'planta')];
-  }, [fincas, plantas]);
+    const conCoordenadas = (lista) =>
+      lista.filter(
+        (item) => typeof item?.ubicacion?.lat === 'number' && typeof item?.ubicacion?.lng === 'number'
+      );
+
+    return [
+      ...conCoordenadas(fincas).map((finca) => ({
+        id: `finca-${finca._id}`,
+        tipo: 'finca',
+        nombre: finca.nombre,
+        lat: finca.ubicacion.lat,
+        lng: finca.ubicacion.lng,
+        producto: productos.describir(finca.productoSlug),
+      })),
+      ...conCoordenadas(plantas).map((planta) => ({
+        id: `planta-${planta._id}`,
+        tipo: 'planta',
+        nombre: planta.nombre,
+        lat: planta.ubicacion.lat,
+        lng: planta.ubicacion.lng,
+      })),
+    ];
+  }, [fincas, plantas, productos]);
 
   // `lg:relative` es imprescindible: este div es el contexto de posición del
   // mapa a sangre y del panel flotante, que en escritorio son absolutos.
@@ -43,6 +60,7 @@ export default function PlanificarRutaView({ evaluacion, fincas, plantas }) {
         rutaRecomendadaId={evaluacion.rutaRecomendada?.id ?? null}
         rutaSeleccionadaId={evaluacion.rutaActiva?.id ?? null}
         puntosReferencia={puntosReferencia}
+        productosLeyenda={productos.conColor}
         onClicMapa={evaluacion.registrarClicMapa}
         onSeleccionarRuta={evaluacion.seleccionarRuta}
       />
@@ -64,6 +82,7 @@ export default function PlanificarRutaView({ evaluacion, fincas, plantas }) {
             evaluacion={evaluacion}
             fincas={fincas}
             plantas={plantas}
+            productos={productos}
             onMinimizar={() => setMinimizado(true)}
           />
         </aside>

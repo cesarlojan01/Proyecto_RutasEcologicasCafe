@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import AppShell from './layout/AppShell';
 import PlanificarRutaView from './views/PlanificarRutaView';
 import FincasView from './views/FincasView';
@@ -6,6 +6,7 @@ import PlantasView from './views/PlantasView';
 import HistorialView from './views/HistorialView';
 import useEvaluacionRutas from './hooks/useEvaluacionRutas';
 import useEstadoApi from './hooks/useEstadoApi';
+import useProductos from './hooks/useProductos';
 import { useFincas, usePlantas } from './hooks/useCatalogos';
 
 /**
@@ -21,9 +22,26 @@ export default function App() {
   const [vistaActiva, setVistaActiva] = useState('planificar');
 
   const estadoApi = useEstadoApi();
+  const productos = useProductos();
   const fincas = useFincas();
   const plantas = usePlantas();
   const evaluacion = useEvaluacionRutas();
+
+  // Se extraen antes del efecto para que este dependa solo de un texto y de una
+  // funcion estable, y no del objeto que devuelve el hook (nuevo en cada render).
+  const { producto: productoActivo, setProducto } = evaluacion;
+
+  /**
+   * El producto por defecto del hook es "cafe", el mismo que asume el backend.
+   * Si el catálogo no lo trae (alguien renombró o quitó ese perfil), se pasa al
+   * primero disponible: así el selector nunca queda apuntando a un slug que el
+   * servidor rechazaría al evaluar.
+   */
+  useEffect(() => {
+    if (productos.cargando || productos.items.length === 0) return;
+    if (productos.items.some((p) => p.slug === productoActivo)) return;
+    setProducto(productos.items[0].slug);
+  }, [productos.cargando, productos.items, productoActivo, setProducto]);
 
   /** Desde el directorio de fincas: usar una finca como origen y ir a planificar. */
   const usarFincaComoOrigen = useCallback(
@@ -46,7 +64,6 @@ export default function App() {
   );
 
   return (
-<<<<<<< HEAD
     <AppShell
       vistaActiva={vistaActiva}
       onCambiarVista={setVistaActiva}
@@ -54,119 +71,17 @@ export default function App() {
       pantallaCompleta={vistaActiva === 'planificar'}
     >
       {vistaActiva === 'planificar' && (
-        <PlanificarRutaView evaluacion={evaluacion} fincas={fincas.items} plantas={plantas.items} />
-=======
-    <div className="app-container">
-      <Header />
-
-      <div className="tabs">
-        <div
-          className={`tab ${tabActiva === TABS.EVALUAR ? 'active' : ''}`}
-          onClick={() => setTabActiva(TABS.EVALUAR)}
-        >
-          🗺️ Evaluar ruta
-        </div>
-        <div
-          className={`tab ${tabActiva === TABS.FINCAS ? 'active' : ''}`}
-          onClick={() => setTabActiva(TABS.FINCAS)}
-        >
-          🏡 Fincas
-        </div>
-        <div
-          className={`tab ${tabActiva === TABS.PLANTAS ? 'active' : ''}`}
-          onClick={() => setTabActiva(TABS.PLANTAS)}
-        >
-          🏭 Plantas
-        </div>
-      </div>
-
-      {tabActiva === TABS.EVALUAR && (
-        <>
-        <div className="card">
-          <h2>Producto que se transportará</h2>
-
-          <select
-            value={productoSeleccionado}
-            onChange={(e) => setProductoSeleccionado(e.target.value)}
-          >
-            <option value="cafe">Pulpa de café</option>
-            <option value="banano">Banano</option>
-            <option value="pitahaya">Pitahaya</option>
-          </select>
-        </div>
-        
-          <div className="card">
-            <h2>Opción 1: Seleccionar en el mapa</h2>
-            <MapSelector
-              origen={origen}
-              destino={destino}
-              onSeleccionar={handleSeleccionMapa}
-              rutas={resultado?.rutasEvaluadas || []}
-              rutaRecomendadaId={resultado?.rutaRecomendada?.id ?? null}
-              rutaSeleccionadaId={rutaSeleccionadaId}
-              onSeleccionarRuta={handleSeleccionarRuta}
-            />
-            <div style={{ marginTop: 12 }}>
-              <p>
-                Origen: {origen ? `${origen.lat.toFixed(5)}, ${origen.lng.toFixed(5)}` : 'no seleccionado'}
-                {'  |  '}
-                Destino: {destino ? `${destino.lat.toFixed(5)}, ${destino.lng.toFixed(5)}` : 'no seleccionado'}
-              </p>
-              <button onClick={handleEvaluarPorMapa} disabled={cargando}>
-                {cargando ? 'Calculando ruta ecológica...' : 'Calcular ruta más ecológica'}
-              </button>
-            </div>
-          </div>
-
-          <div className="card">
-            <h2>Opción 2: Usar finca y planta registradas</h2>
-            <div className="grid-2">
-              <div>
-                <label>Finca de origen</label>
-                <select value={fincaSeleccionada} onChange={(e) => setFincaSeleccionada(e.target.value)}>
-                  <option value="">-- Selecciona una finca --</option>
-                  {fincas.map((f) => (
-                    <option key={f._id} value={f._id}>
-                      {f.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label>Planta de destino</label>
-                <select value={plantaSeleccionada} onChange={(e) => setPlantaSeleccionada(e.target.value)}>
-                  <option value="">-- Selecciona una planta --</option>
-                  {plantas.map((p) => (
-                    <option key={p._id} value={p._id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <button onClick={handleEvaluarPorFincaPlanta} disabled={cargando}>
-              {cargando ? 'Calculando ruta ecológica...' : 'Calcular ruta más ecológica'}
-            </button>
-          </div>
-
-          {error && (
-            <div className="card" style={{ background: '#fdecea', color: '#b03a2e' }}>
-              {error}
-            </div>
-          )}
-
-          <RouteResults
-            resultado={resultado}
-            rutaSeleccionadaId={rutaSeleccionadaId}
-            onSeleccionarRuta={handleSeleccionarRuta}
-            criterioActivo={criterioActivo}
-            onSeleccionarCriterio={handleSeleccionarCriterio}
-          />
-        </>
->>>>>>> origin/develop
+        <PlanificarRutaView
+          evaluacion={evaluacion}
+          fincas={fincas.items}
+          plantas={plantas.items}
+          productos={productos}
+        />
       )}
 
-      {vistaActiva === 'fincas' && <FincasView fincas={fincas} onUsarComoOrigen={usarFincaComoOrigen} />}
+      {vistaActiva === 'fincas' && (
+        <FincasView fincas={fincas} productos={productos} onUsarComoOrigen={usarFincaComoOrigen} />
+      )}
 
       {vistaActiva === 'plantas' && <PlantasView plantas={plantas} onUsarComoDestino={usarPlantaComoDestino} />}
 

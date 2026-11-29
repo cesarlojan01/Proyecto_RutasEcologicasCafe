@@ -17,12 +17,6 @@ import { MOTORES } from '../../utils/motores';
  *   - "Registradas": una finca y una planta ya guardadas en la base de datos.
  */
 
-/** Productos que el backend sabe evaluar (ver utils/deteriorationRisk.js y bananaDeteriorationRisk.js). */
-export const PRODUCTOS = [
-  { key: 'cafe', etiqueta: 'Pulpa de café fresca', icono: 'coffee' },
-  { key: 'banano', etiqueta: 'Banano / raquis', icono: 'nutrition' },
-];
-
 const MODOS = [
   { key: 'mapa', etiqueta: 'En el mapa', icono: 'touch_app' },
   { key: 'registros', etiqueta: 'Registradas', icono: 'inventory_2' },
@@ -31,6 +25,7 @@ const MODOS = [
 export default function PanelParametros({
   producto,
   onCambiarProducto,
+  productos,
   motor,
   onCambiarMotor,
   origen,
@@ -47,6 +42,10 @@ export default function PanelParametros({
   const [modo, setModo] = useState('mapa');
   const [fincaId, setFincaId] = useState('');
   const [plantaId, setPlantaId] = useState('');
+
+  // La descripcion sale del perfil del backend, asi el selector explica que
+  // implica cada producto sin que el frontend repita esos datos.
+  const descripcionProducto = productos.describir(producto).descripcion;
 
   const evaluar = () => {
     if (modo === 'mapa') {
@@ -65,15 +64,32 @@ export default function PanelParametros({
 
   return (
     <div className="flex flex-col gap-space-md">
-      <Campo etiqueta="Carga agrícola a transportar">
-        <Seleccion value={producto} onChange={(e) => onCambiarProducto(e.target.value)}>
-          {PRODUCTOS.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.etiqueta}
+      <Campo
+        etiqueta="Carga agrícola a transportar"
+        ayuda={
+          productos.cargando
+            ? 'Cargando el catálogo…'
+            : descripcionProducto || 'Define los umbrales con los que se calcula el riesgo de deterioro.'
+        }
+      >
+        <Seleccion
+          value={producto}
+          onChange={(e) => onCambiarProducto(e.target.value)}
+          disabled={productos.cargando || productos.items.length === 0}
+        >
+          {productos.items.length === 0 && (
+            <option value="">{productos.cargando ? 'Cargando…' : 'Sin catálogo disponible'}</option>
+          )}
+          {productos.items.map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.icono ? `${p.icono}  ` : ''}
+              {p.nombre}
             </option>
           ))}
         </Seleccion>
       </Campo>
+
+      <MensajeError texto={productos.error} onReintentar={productos.recargar} />
 
       <div>
         <Rotulo className="mb-space-xs">Motor de cálculo de la ruta</Rotulo>

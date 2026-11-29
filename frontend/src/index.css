@@ -49,6 +49,34 @@
     @apply rounded-full bg-outline-variant;
   }
 
+  /*
+   * Barra de desplazamiento horizontal pensada para arrastrarla (la de las
+   * tablas anchas, ver components/ui/DesplazamientoHorizontal.jsx).
+   *
+   * Es mas gruesa que .scroll-suave y con el carril visible a proposito: aqui
+   * la barra no es un adorno, es el control con el que se recorren las
+   * columnas, asi que tiene que verse sin pasar el raton por encima.
+   */
+  .barra-desplazamiento {
+    scrollbar-width: auto;
+    scrollbar-color: theme('colors.outline') theme('colors.surface-container-high');
+  }
+  .barra-desplazamiento::-webkit-scrollbar {
+    height: 11px;
+    width: 11px;
+  }
+  .barra-desplazamiento::-webkit-scrollbar-track {
+    @apply rounded-full bg-surface-container-high;
+  }
+  .barra-desplazamiento::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-outline;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .barra-desplazamiento::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary;
+  }
+
   .sin-scrollbar::-webkit-scrollbar {
     display: none;
   }

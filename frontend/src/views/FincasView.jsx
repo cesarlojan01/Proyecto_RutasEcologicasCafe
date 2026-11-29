@@ -4,16 +4,20 @@ import TarjetaRegistro from '../components/catalogo/TarjetaRegistro';
 import FormularioRegistro, { VALORES_INICIALES } from '../components/catalogo/FormularioRegistro';
 import MapaRutas from '../components/mapa/MapaRutas';
 import Boton from '../components/ui/Boton';
-import Campo, { Entrada } from '../components/ui/Campo';
+import Campo, { Entrada, Seleccion } from '../components/ui/Campo';
 import { Cargando, EstadoVacio, MensajeError } from '../components/ui/Estados';
 import { formatearEntero } from '../utils/formato';
 
 /**
- * Vista "Fincas": directorio de fincas cafetaleras registradas, con el mapa de
- * la provincia al lado. Desde cada tarjeta se puede usar la finca como origen
- * de una nueva ruta.
+ * Vista "Fincas": directorio de fincas registradas, con el mapa de la provincia
+ * al lado. Desde cada tarjeta se puede usar la finca como origen de una nueva
+ * ruta.
+ *
+ * Cada finca declara qué produce (`productoSlug`), y ese producto decide el
+ * color de su marcador en el mapa. El catálogo llega del backend, así que la
+ * vista no conoce ningún producto concreto.
  */
-export default function FincasView({ fincas, onUsarComoOrigen }) {
+export default function FincasView({ fincas, productos, onUsarComoOrigen }) {
   const { items, cargando, error, guardando, agregar, quitar, recargar } = fincas;
 
   const [busqueda, setBusqueda] = useState('');
@@ -26,11 +30,18 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
     const texto = busqueda.trim().toLowerCase();
     if (!texto) return items;
     return items.filter((finca) =>
-      [finca.nombre, finca.propietario, finca.ubicacion?.direccion]
+      // Se busca por el nombre del producto, no por su slug: el usuario ve
+      // "Pitahaya" en la ficha, no "pitahaya".
+      [
+        finca.nombre,
+        finca.propietario,
+        finca.ubicacion?.direccion,
+        finca.productoSlug ? productos.describir(finca.productoSlug).nombre : null,
+      ]
         .filter(Boolean)
         .some((campo) => campo.toLowerCase().includes(texto))
     );
-  }, [items, busqueda]);
+  }, [items, busqueda, productos]);
 
   const seleccionada = items.find((f) => f._id === seleccionadaId) || null;
 
@@ -81,9 +92,9 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
             icono: 'scale',
           },
           {
-            rotulo: 'Con altitud registrada',
-            valor: formatearEntero(items.filter((f) => typeof f.altitud === 'number').length),
-            icono: 'terrain',
+            rotulo: 'Sin producto asignado',
+            valor: formatearEntero(items.filter((f) => !f.productoSlug).length),
+            icono: 'help',
           },
           {
             rotulo: 'Mostrando',
@@ -93,7 +104,7 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
         ]}
         busqueda={busqueda}
         onBuscar={setBusqueda}
-        placeholderBusqueda="Buscar por nombre, propietario o sector…"
+        placeholderBusqueda="Buscar por nombre, propietario, sector o producto…"
         listado={
           <>
             <MensajeError texto={error} onReintentar={recargar} />
@@ -127,6 +138,7 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
                 sector={finca.ubicacion?.direccion}
                 ubicacion={finca.ubicacion}
                 altitud={finca.altitud}
+                producto={productos.describir(finca.productoSlug)}
                 seleccionada={finca._id === seleccionadaId}
                 onSeleccionar={() => setSeleccionadaId(finca._id)}
                 onEliminar={() => eliminar(finca)}
@@ -153,7 +165,15 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
             origen={seleccionada?.ubicacion || puntoNuevo}
             puntosReferencia={items
               .filter((f) => typeof f.ubicacion?.lat === 'number')
-              .map((f) => ({ id: f._id, nombre: f.nombre, lat: f.ubicacion.lat, lng: f.ubicacion.lng }))}
+              .map((f) => ({
+                id: f._id,
+                tipo: 'finca',
+                nombre: f.nombre,
+                lat: f.ubicacion.lat,
+                lng: f.ubicacion.lng,
+                producto: productos.describir(f.productoSlug),
+              }))}
+            productosLeyenda={productos.conColor}
             onClicMapa={setPuntoNuevo}
           />
         }
@@ -171,6 +191,33 @@ export default function FincasView({ fincas, onUsarComoOrigen }) {
         valores={formulario}
         onCambiar={setFormulario}
       >
+        <Campo
+          etiqueta="Producto de la finca"
+          ayuda={
+            productos.error
+              ? 'No se pudo cargar el catálogo de productos.'
+              : 'Decide el color de la finca en el mapa y el producto sugerido al trazar su ruta.'
+          }
+          error={productos.error}
+        >
+          <Seleccion
+            name="productoSlug"
+            value={formulario.productoSlug}
+            onChange={(e) => setFormulario({ ...formulario, productoSlug: e.target.value })}
+            disabled={productos.cargando}
+          >
+            <option value="">
+              {productos.cargando ? 'Cargando catálogo…' : '— Sin asignar —'}
+            </option>
+            {productos.items.map((p) => (
+              <option key={p.slug} value={p.slug}>
+                {p.icono ? `${p.icono}  ` : ''}
+                {p.nombre}
+              </option>
+            ))}
+          </Seleccion>
+        </Campo>
+
         <div className="grid grid-cols-2 gap-space-sm">
           <Campo etiqueta="Propietario / responsable">
             <Entrada
