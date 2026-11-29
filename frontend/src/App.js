@@ -1,118 +1,61 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import Header from './components/Header';
-import MapSelector from './components/MapSelector';
-import RouteResults from './components/RouteResults';
-import FincaForm from './components/FincaForm';
-import PlantaForm from './components/PlantaForm';
-import { listarFincas, listarPlantas, evaluarRutas, evaluarRutasPorIds } from './api/api';
-import { indexarRutasPorCriterio } from './utils/criterios';
+import React, { useCallback, useState } from 'react';
+import AppShell from './layout/AppShell';
+import PlanificarRutaView from './views/PlanificarRutaView';
+import FincasView from './views/FincasView';
+import PlantasView from './views/PlantasView';
+import HistorialView from './views/HistorialView';
+import useEvaluacionRutas from './hooks/useEvaluacionRutas';
+import useEstadoApi from './hooks/useEstadoApi';
+import { useFincas, usePlantas } from './hooks/useCatalogos';
 
-const TABS = {
-  EVALUAR: 'evaluar',
-  FINCAS: 'fincas',
-  PLANTAS: 'plantas',
-};
-
+/**
+ * Raíz de la aplicación: decide qué vista se muestra y mantiene el estado que
+ * se comparte entre varias (los catálogos de fincas y plantas y la evaluación
+ * de rutas en curso).
+ *
+ * La navegación es por estado, no por URL: la app es una sola pantalla de
+ * operación y no necesita enrutador. Si en el futuro hiciera falta compartir
+ * enlaces a una vista concreta, este es el único archivo que habría que tocar.
+ */
 export default function App() {
-  const [tabActiva, setTabActiva] = useState(TABS.EVALUAR);
+  const [vistaActiva, setVistaActiva] = useState('planificar');
 
-  const [origen, setOrigen] = useState(null);
-  const [destino, setDestino] = useState(null);
+  const estadoApi = useEstadoApi();
+  const fincas = useFincas();
+  const plantas = usePlantas();
+  const evaluacion = useEvaluacionRutas();
 
-  const [fincas, setFincas] = useState([]);
-  const [plantas, setPlantas] = useState([]);
-  const [fincaSeleccionada, setFincaSeleccionada] = useState('');
-  const [plantaSeleccionada, setPlantaSeleccionada] = useState('');
-  const [productoSeleccionado, setProductoSeleccionado] = useState('cafe');
+  /** Desde el directorio de fincas: usar una finca como origen y ir a planificar. */
+  const usarFincaComoOrigen = useCallback(
+    (finca) => {
+      if (!finca?.ubicacion) return;
+      evaluacion.definirPuntos({ origen: finca.ubicacion, destino: evaluacion.destino });
+      setVistaActiva('planificar');
+    },
+    [evaluacion]
+  );
 
-  const [resultado, setResultado] = useState(null);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState(null);
-  const [rutaSeleccionadaId, setRutaSeleccionadaId] = useState(null);
-  const [criterioActivo, setCriterioActivo] = useState('ecologico');
-
-  const rutasPorCriterio = useMemo(() => indexarRutasPorCriterio(resultado), [resultado]);
-
-  useEffect(() => {
-    cargarListas();
-  }, []);
-
-  const cargarListas = async () => {
-    try {
-      const [f, p] = await Promise.all([listarFincas(), listarPlantas()]);
-      setFincas(f);
-      setPlantas(p);
-    } catch (e) {
-      console.warn('No se pudieron cargar fincas/plantas (¿backend/BD activo?):', e.message);
-    }
-  };
-
-  const handleSeleccionMapa = ({ origen: o, destino: d }) => {
-    setOrigen(o);
-    setDestino(d);
-    setResultado(null);
-    setRutaSeleccionadaId(null);
-    setCriterioActivo('ecologico');
-  };
-
-  const handleSeleccionarRuta = (rutaId) => {
-    setRutaSeleccionadaId(rutaId);
-    setCriterioActivo(null); // selección manual (clic en mapa o tabla): ningún criterio predefinido activo
-  };
-
-  const handleSeleccionarCriterio = (criterioKey) => {
-    const ganadora = rutasPorCriterio.get(criterioKey);
-    if (!ganadora) return;
-
-    setRutaSeleccionadaId(ganadora.id);
-    setCriterioActivo(criterioKey);
-  };
-
-  const handleEvaluarPorMapa = async () => {
-    if (!origen || !destino) {
-      setError('Selecciona un origen y un destino en el mapa (o ingresa coordenadas manualmente).');
-      return;
-    }
-    setError(null);
-    setCargando(true);
-    setResultado(null);
-    try {
-      const data = await evaluarRutas(origen, destino, null, null, productoSeleccionado);
-      setResultado(data);
-      setRutaSeleccionadaId(data?.rutaRecomendada?.id ?? null);
-      setCriterioActivo('ecologico');
-    } catch (e) {
-      setError('Error evaluando rutas: ' + (e.response?.data?.mensaje || e.message));
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  const handleEvaluarPorFincaPlanta = async () => {
-    if (!fincaSeleccionada || !plantaSeleccionada) {
-      setError('Selecciona una finca y una planta registradas.');
-      return;
-    }
-    setError(null);
-    setCargando(true);
-    setResultado(null);
-    try {
-      const data = await evaluarRutasPorIds(
-        fincaSeleccionada,
-        plantaSeleccionada,
-        productoSeleccionado
-      );
-      setResultado(data);
-      setRutaSeleccionadaId(data?.rutaRecomendada?.id ?? null);
-      setCriterioActivo('ecologico');
-    } catch (e) {
-      setError('Error evaluando rutas: ' + (e.response?.data?.mensaje || e.message));
-    } finally {
-      setCargando(false);
-    }
-  };
+  /** Desde el directorio de plantas: usar una planta como destino y ir a planificar. */
+  const usarPlantaComoDestino = useCallback(
+    (planta) => {
+      if (!planta?.ubicacion) return;
+      evaluacion.definirPuntos({ origen: evaluacion.origen, destino: planta.ubicacion });
+      setVistaActiva('planificar');
+    },
+    [evaluacion]
+  );
 
   return (
+<<<<<<< HEAD
+    <AppShell
+      vistaActiva={vistaActiva}
+      onCambiarVista={setVistaActiva}
+      estadoApi={estadoApi}
+      pantallaCompleta={vistaActiva === 'planificar'}
+    >
+      {vistaActiva === 'planificar' && (
+        <PlanificarRutaView evaluacion={evaluacion} fincas={fincas.items} plantas={plantas.items} />
+=======
     <div className="app-container">
       <Header />
 
@@ -220,21 +163,14 @@ export default function App() {
             onSeleccionarCriterio={handleSeleccionarCriterio}
           />
         </>
+>>>>>>> origin/develop
       )}
 
-      {tabActiva === TABS.FINCAS && (
-        <FincaForm
-          puntoSeleccionado={origen}
-          onCreada={(nueva) => setFincas((prev) => [nueva, ...prev])}
-        />
-      )}
+      {vistaActiva === 'fincas' && <FincasView fincas={fincas} onUsarComoOrigen={usarFincaComoOrigen} />}
 
-      {tabActiva === TABS.PLANTAS && (
-        <PlantaForm
-          puntoSeleccionado={destino}
-          onCreada={(nueva) => setPlantas((prev) => [nueva, ...prev])}
-        />
-      )}
-    </div>
+      {vistaActiva === 'plantas' && <PlantasView plantas={plantas} onUsarComoDestino={usarPlantaComoDestino} />}
+
+      {vistaActiva === 'historial' && <HistorialView />}
+    </AppShell>
   );
 }

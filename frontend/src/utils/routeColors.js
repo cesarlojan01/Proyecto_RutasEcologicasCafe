@@ -1,26 +1,22 @@
 /**
- * Paleta de colores para diferenciar visualmente cada ruta alternativa en el mapa
- * y en la tabla comparativa. La ruta recomendada SIEMPRE usa el verde reservado
- * (COLOR_RUTA_RECOMENDADA), sin importar su posición en la lista.
+ * Colores de las rutas dibujadas en el mapa.
+ *
+ * La ruta recomendada siempre usa el terracota de marca (el color de "Ruta
+ * Ecológica" en la simbología del diseño); las alternativas usan grises/azules
+ * fríos para que nunca compitan con ella.
  */
+export const COLOR_RUTA_RECOMENDADA = '#d46138';
+
 export const PALETA_COLORES_RUTAS = [
+  '#94a3b8', // gris azulado
+  '#64748b', // gris pizarra
   '#1f77b4', // azul
-  '#ff7f0e', // naranja
+  '#7c6f64', // gris cálido
   '#9467bd', // morado
-  '#e377c2', // rosa
   '#17becf', // cian
-  '#8c564b', // marrón
-  '#bcbd22', // oliva
-  '#d62728', // rojo
 ];
 
-export const COLOR_RUTA_RECOMENDADA = '#2e7d32';
-
-/**
- * Devuelve el color asignado a una ruta según su posición en la lista de
- * rutas evaluadas. Si es la ruta recomendada, siempre devuelve el verde
- * reservado para destacarla del resto.
- */
+/** Color de la ruta según su posición; la recomendada siempre terracota. */
 export function obtenerColorRuta(index, esRecomendada) {
   if (esRecomendada) return COLOR_RUTA_RECOMENDADA;
   return PALETA_COLORES_RUTAS[index % PALETA_COLORES_RUTAS.length];
