@@ -1,17 +1,17 @@
 # Ruta Ecológica para Transporte de Productos Agrícolas
 
-<<<<<<< HEAD
+
 ## Descripción del proyecto
 
 Aplicación web que ayuda a **elegir la mejor ruta para transportar productos agrícolas perecederos** desde una finca hasta una planta de procesamiento o de acopio. Dado un origen y un destino, el sistema consulta varias rutas reales alternativas, las evalúa con datos de distancia, tiempo, clima, altitud y estado de la vía, y las ordena según un **puntaje ecológico** que combina emisiones de CO₂ y riesgo de deterioro del producto.
 
 El proyecto nació enfocado en la **pulpa de café**, pero ahora es **multiproducto**: cada producto se define mediante un perfil de configuración propio (vida útil, sensibilidad a temperatura y humedad, tolerancia a golpes, pesos de deterioro y necesidad de refrigeración). Actualmente hay tres perfiles de ejemplo: **pulpa de café, banano y pitahaya**. Más adelante se podrán agregar otros productos; las frutas definitivas aún no están decididas.
 
-=======
+
 ## Productos disponibles
 
 La aplicación permite evaluar el transporte de tres productos: pulpa de café, banano y pitahaya. Cada uno utiliza un perfil propio de vida útil, sensibilidad ambiental, tolerancia física y pesos de deterioro. Los perfiles se encuentran en `backend/src/data/productos/`. El perfil de pitahaya se incorporó como configuración inicial de modelado, por lo que sus umbrales deben validarse y ajustarse con datos poscosecha de la variedad y las condiciones reales de transporte.
->>>>>>> origin/develop
+
 
 ## Problemática
 
