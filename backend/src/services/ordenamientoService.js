@@ -11,7 +11,7 @@ const {
 
 /** Campos por los que se puede ordenar cada conjunto de registros */
 const CAMPOS = {
-  fincas: ['nombre', 'propietario', 'altitud', 'produccionEstimadaKgDia', 'ubicacion.lat', 'ubicacion.lng', 'createdAt'],
+  fincas: ['nombre', 'propietario', 'productoSlug', 'altitud', 'produccionEstimadaKgDia', 'ubicacion.lat', 'ubicacion.lng', 'createdAt'],
   plantas: ['nombre', 'altitud', 'capacidadRecepcionKgDia', 'ubicacion.lat', 'ubicacion.lng', 'createdAt'],
   historial: ['fecha', 'finca', 'planta', 'resumen', 'distanciaKm', 'duracionMin', 'altitudPromedio', 'estadoCarretera',
     'clima.temperatura', 'clima.humedad', 'clima.lluviaMm', 'emisionesCO2Kg', 'riesgoDeterioro', 'puntajeEcologico'],

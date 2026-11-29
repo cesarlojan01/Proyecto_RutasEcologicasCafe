@@ -35,5 +35,8 @@
   },
   "allowScripts": {
     "core-js@3.49.0": true
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
   }
 }

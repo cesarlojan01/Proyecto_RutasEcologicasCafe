@@ -27,7 +27,7 @@ router.get('/:id', async (req, res, next) => {
 // Registrar una nueva finca
 router.post('/', async (req, res, next) => {
   try {
-    const { nombre, propietario, ubicacion, produccionEstimadaKgDia, contacto } = req.body;
+    const { nombre, propietario, productoSlug, ubicacion, produccionEstimadaKgDia, contacto } = req.body;
 
     if (!nombre || !ubicacion?.lat || !ubicacion?.lng) {
       return res.status(400).json({ error: true, mensaje: 'nombre y ubicacion (lat, lng) son obligatorios' });
@@ -43,6 +43,9 @@ router.post('/', async (req, res, next) => {
     const finca = await Finca.create({
       nombre,
       propietario,
+      // Validado por el esquema contra el catalogo de productos: un slug
+      // inexistente devuelve 400 con la lista de los disponibles.
+      productoSlug,
       ubicacion,
       altitud,
       produccionEstimadaKgDia,
@@ -58,7 +61,12 @@ router.post('/', async (req, res, next) => {
 // Actualizar una finca
 router.put('/:id', async (req, res, next) => {
   try {
-    const finca = await Finca.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    // runValidators: findByIdAndUpdate NO ejecuta los validadores del esquema por
+    // defecto, asi que sin esto se podria dejar un productoSlug inexistente.
+    const finca = await Finca.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
     if (!finca) return res.status(404).json({ error: true, mensaje: 'Finca no encontrada' });
     res.json(finca);
   } catch (error) {
