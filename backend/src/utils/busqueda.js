@@ -40,4 +40,39 @@ function busquedaBinaria(
   return { indice: -1, comparaciones };
 }
 
-module.exports = { busquedaSecuencial, busquedaBinaria };
+function buscarEnArchivoIndexado(fd, indice, id, longitudRegistro) {
+  // 1. Búsqueda binaria sobre el índice para encontrar el ancla anterior
+  let bajo = 0;
+  let alto = indice.length - 1;
+  let anclaPrevia = null;
+
+  while (bajo <= alto) {
+    const medio = bajo + Math.floor((alto - bajo) / 2);
+    if (indice[medio].id <= id) {
+      anclaPrevia = indice[medio];
+      bajo = medio + 1;
+    } else {
+      alto = medio - 1;
+    }
+  }
+
+  if (!anclaPrevia) return null; // El ID es menor al primer ancla
+
+  // 2. Calcular la posición exacta en el archivo
+  const salto = id - anclaPrevia.id;
+  const posicionBytes = anclaPrevia.desplazamiento + (salto * longitudRegistro);
+
+  // 3. Un solo acceso dirigido a disco
+  const buffer = Buffer.alloc(longitudRegistro);
+  const bytesLeidos = fs.readSync(fd, buffer, 0, longitudRegistro, posicionBytes);
+
+  if (bytesLeidos === 0) return null; // No se leyó nada (fuera de rango)
+
+  const registro = buffer.toString('utf8').trim();
+  
+  // Verificar que el registro leído corresponde al ID buscado
+  const idLeido = parseInt(registro.split('|')[0], 10);
+  return idLeido === id ? registro : null;
+}
+
+module.exports = { busquedaSecuencial, busquedaBinaria, buscarEnArchivoIndexado };
